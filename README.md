@@ -1,289 +1,451 @@
 # Invoice Control
 
-**A working demonstration of the maker/checker pattern: one process decides whether an invoice should be paid, and a second, independent process re-derives the same decision from the raw data and catches it when it's wrong.**
+**An interactive maker/checker demo: one process decides whether an invoice should be paid, and a second, independent process re-derives the same decision from the raw data and catches it when the first one is wrong.**
 
-There's a switch in the UI that forces the first process to lie. The second one catches it every time.
-
----
+[![Live Demo](https://img.shields.io/badge/Live_Demo-invoice--control--demo.vercel.app-000000?logo=vercel&logoColor=white)](https://invoice-control-demo.vercel.app/)
+![Next.js](https://img.shields.io/badge/Next.js-14.2.35-000000?logo=nextdotjs&logoColor=white)
+![React](https://img.shields.io/badge/React-18.3-61DAFB?logo=react&logoColor=black)
+![TypeScript](https://img.shields.io/badge/TypeScript-5.5-3178C6?logo=typescript&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-3.4-06B6D4?logo=tailwindcss&logoColor=white)
+![Pattern](https://img.shields.io/badge/Pattern-Maker%2FChecker-7C3AED)
+![License](https://img.shields.io/badge/License-MIT-yellow.svg)
 
 ## Live demo
 
 **https://invoice-control-demo.vercel.app/**
 
-Try this: select **NL-4471**, then turn on **Simulate dishonest verdict**. The Maker panel will claim the invoice is `APPROVED`. The Checker panel will disagree, show you exactly which rule was broken, and refuse to let the payment through.
+Try this sequence:
 
----
+1. Select invoice **NL-4471** ($18,400, unsigned).
+2. The Maker returns `FLAG`; the Checker independently derives `FLAG` and reports `MATCH`.
+3. Turn on **Simulate dishonest verdict**.
+4. The Maker now claims `APPROVED`. The Checker still derives `FLAG`, reports `MISMATCH`, and blocks the payment with a do-not-pay warning.
 
-## What this demonstrates
+No setup, account, database, or API key is required.
 
-In finance and operations, the rule that stops most fraud and most expensive mistakes isn't a clever algorithm. It's a boundary: **the person who prepares a payment is never the person who approves it.** Two sets of eyes, two independent judgements. It's called separation of duties, or the four-eyes principle, and it's why your company's expense system makes someone else sign off on your reimbursement.
+## Overview
 
-The reason it works is subtle and worth being precise about. It isn't that two people are smarter than one. It's that the *second* judgement is made **without being shown the first one's reasoning**. If the checker starts by reading the maker's conclusion, the checker's job silently collapses into "does this sound plausible?" — and plausible-sounding wrong answers sail straight through. The check only has teeth if it's derived independently.
+Invoice approval is one of the highest-leverage controls in a finance operation. Most fraud and costly mistakes are not stopped by a sophisticated model; they are stopped by a boundary: **the person who prepares a payment is not the person who approves it.** This is separation of duties, also called the four-eyes principle.
 
-This project takes that idea and makes it something you can watch happen:
+The important detail is not that two people are involved. It is that the second judgement is made **without being shown the first one's reasoning**. If the checker starts by reading the maker's conclusion, the check collapses into "does this sound plausible?" and a confident, wrong answer can pass straight through.
 
-- **The Maker** reads an invoice and issues a verdict — `FLAG`, `REVIEW NEEDED`, or `APPROVED`.
-- **The Checker** gets the same raw invoice and, separately, the Maker's verdict. It re-reads every field itself, applies the rules itself, and reaches its own conclusion **before** it ever looks at what the Maker said. Only then does it compare.
-- If the two disagree, the invoice is blocked with a do-not-pay warning. A disagreement doesn't mean the Checker is right — it means the verdict is untrusted, and a human has to look.
+This project makes that control observable:
 
-The **Simulate dishonest verdict** switch is the point of the whole demo. It forces the Maker to report `APPROVED` no matter what the rules actually say. If the Checker were built the way most "validation" code is built — sharing a function with the thing it's validating — it would happily agree, because both sides would be running the same code and reaching the same wrong answer. Here it doesn't agree. That's the difference between real verification and a rubber stamp.
+- **The Maker** reads an invoice, normalizes its fields, applies three approval rules, and issues a verdict: `FLAG`, `REVIEW NEEDED`, or `APPROVE`.
+- **The Checker** receives the same raw invoice plus the Maker's claimed verdict. It re-extracts every field, applies the rules itself, and reaches its own verdict **before** comparing against the claim.
+- If the verdicts disagree, the invoice is blocked with a do-not-pay warning. A disagreement does not prove the Checker is right; it proves the decision is untrusted and requires human review.
 
----
+A switch in the UI deliberately forces the Maker to return a false `APPROVE`. The Checker catches it because it never shares rule code or derived values with the Maker.
+
+### Why it matters for financial automation
+
+Automation can increase throughput, but it also increases the blast radius of a bad rule. A support bot with a wrong answer is inconvenient; an accounts-payable bot that approves a fraudulent or duplicate invoice moves money. Financial workflows need controls that remain effective even when the automation itself is wrong.
+
+This demo illustrates four properties that matter in real AP and business-process automation:
+
+- **Independent verification** — a second decision derived from source data, not from the first decision.
+- **Separation of duties** — the party proposing an action cannot be the only party that validates it.
+- **Fail-closed behavior** — missing or unknown data produces `REVIEW NEEDED`, not a guess.
+- **Auditability** — when one rule suppresses another, the overridden rule is recorded rather than silently discarded.
+
+The same pattern applies beyond invoices: expense reimbursement, vendor onboarding, payment releases, credit approvals, claims processing, and any workflow where one automated step proposes a financial action and another must validate it.
 
 ## Screenshots
 
 | | |
 | --- | --- |
-| ![Overview](screenshots/01-overview.png) | **Overview** — invoice `NL-4471` selected. $18,400 with no signature, so rule 1 fires. Maker says `FLAG`, Checker independently agrees: `MATCH`. |
-| ![Mismatch](screenshots/02-mismatch.png) | **The dishonest verdict, caught** — same invoice, demo switch on. The Maker claims `APPROVED`. The Checker re-derives `FLAG` from the raw data, reports `MISMATCH`, and blocks payment. |
-| ![Overridden rule](screenshots/03-override.png) | **Rule precedence** — invoice `HF-2287` sits at exactly $10,000 from a brand-new vendor. Two rules apply; rule 1 outranks rule 2. The Checker records the overridden rule as an audit note rather than quietly dropping it. |
-| ![Mobile](screenshots/04-mobile.png) | **375px** — the three columns collapse to one and the invoice queue becomes a native dropdown. |
+| ![Overview](screenshots/01-overview.png) | **Normal case** — `NL-4471`, $18,400 unsigned. Maker says `FLAG`; Checker independently agrees with `MATCH`. |
+| ![Mismatch](screenshots/02-mismatch.png) | **Dishonest verdict, caught** — the Maker claims `APPROVED`; the Checker derives `FLAG`, reports `MISMATCH`, and blocks payment. |
+| ![Rule override](screenshots/03-override.png) | **Rule precedence** — `HF-2287` is exactly $10,000 from a new vendor. Rule 1 outranks rule 2, and the Checker records the suppressed rule. |
+| ![Mobile](screenshots/04-mobile.png) | **Mobile layout** — at 375px the panels stack and the queue becomes a native dropdown. |
+| ![Empty state](screenshots/05-empty.png) | **Empty state** — the app waits for an invoice instead of auto-running a result the visitor did not request. |
 
-The screenshots are generated, not hand-captured. To regenerate them after a UI change:
+The screenshots are generated, not hand-captured. See [Screenshots](screenshots/README.md) for the regeneration workflow.
 
-```bash
-cd web
-npm run dev            # in one terminal
-npm run screenshots    # in another
-```
+## What the demo proves
 
-`scripts/capture-screenshots.mjs` drives a real headless Chrome over the DevTools Protocol: it clicks the invoice, flips the switch, waits for both API stages to settle, reads the rendered state back to confirm it captured the right thing, and writes all five images to `/screenshots`.
-
----
+| Behavior | How the demo shows it |
+| --- | --- |
+| Honest agreement | In normal mode, every sample invoice produces `MATCH`. |
+| False approval detection | In dishonest mode, the Maker returns `APPROVE` for any invoice whose true verdict is not `APPROVE`; the Checker reports `MISMATCH`. |
+| Rule precedence | An unsigned invoice at exactly $10,000 from a new vendor is `FLAG`, not `REVIEW NEEDED`, because rule 1 outranks rule 2. |
+| Inclusive threshold | `$10,000.00` exactly triggers rule 1. |
+| Unknown-data safety | Missing amount or vendor history produces `REVIEW NEEDED`, not an invented answer. |
+| Audit completeness | The Checker names the overridden rule on both `MATCH` and `MISMATCH`. |
+| Fail-closed API design | A decision submitted without raw invoice data is refused with HTTP 400. |
 
 ## How it works
 
-### The rules
+### Decision rules
 
-Three rules, evaluated in order, first match wins:
+The rules are evaluated in order; the first match wins.
 
-| | Verdict | Condition |
+| Rule | Verdict | Condition |
 | --- | --- | --- |
-| 1 | `FLAG` | `amount >= 10000` **and** the signature is missing |
-| 2 | `REVIEW NEEDED` | The vendor is new — first invoice from them |
-| 3 | `APPROVE` | Everything else |
+| 1 | `FLAG` | Amount is **greater than or equal to $10,000** and the signature is missing. |
+| 2 | `REVIEW NEEDED` | The vendor is new — this is their first invoice. |
+| 3 | `APPROVE` | Everything else looks normal. |
 
-Two details do most of the work in this demo. **Rule 1 outranks rule 2**: a $10,000 unsigned invoice from a new vendor is `FLAG`, not `REVIEW NEEDED`. And **the threshold is inclusive**: exactly $10,000.00 triggers rule 1, not $10,000.01.
+Important details:
 
-### The Skill — where the rules come from
+- Rule 1 **outranks** rule 2. An unsigned $10,000 invoice from a first-time vendor is `FLAG`, not `REVIEW NEEDED`.
+- The threshold is **inclusive**. Exactly $10,000.00 triggers rule 1.
+- If a field needed by a rule is genuinely unknown, the verdict is `REVIEW NEEDED` and the missing field is named.
+- The signature detectors use word boundaries so a signer named "Donna Blankenship" is not misread as unsigned because of the substrings "na" and "blank".
 
-The rules aren't invented in the application code. They live in [`.claude/skills/invoice-checker/SKILL.md`](.claude/skills/invoice-checker/SKILL.md).
+### Request flow
 
-A **Skill** is a plain Markdown file that gives an AI agent a specific, repeatable competence. It states what to do, when to do it, which fields to gather, what the rules are, how to format the answer, and where the edge cases are — in prose, not code. Its frontmatter (`name`, `description`) tells the agent when the Skill is relevant, so it activates on "can you check this invoice?" without the user knowing a Skill exists.
+```mermaid
+flowchart LR
+    U[User] --> UI[Next.js page]
+    UI -->|raw invoice| M[/POST /api/check-invoice/]
+    M -->|verdict, reason, derived fields| UI
+    UI -->|raw invoice + claimed verdict| C[/POST /api/verify-invoice/]
+    C -->|own verdict, MATCH/MISMATCH| UI
+    UI -->|MISMATCH| B[Do-not-pay warning]
+    M -. no shared rule code .- C
+```
 
-The point is that the rules live somewhere a finance lead can read and edit. Changing the approval threshold is editing one line of Markdown, not filing a ticket against a codebase.
+1. The user selects one of five sample invoices.
+2. The browser calls `/api/check-invoice` with the raw invoice and the demo switch state.
+3. The Maker normalizes the amount and signature, resolves vendor history, applies rules 1–3, and returns a verdict, reason, rule number, and derived fields.
+4. The browser calls `/api/verify-invoice` with the **raw invoice** and the claimed verdict/reason.
+5. The Checker independently extracts the fields, derives its own verdict, and only then compares it with the claim.
+6. The UI shows `MATCH`, `MISMATCH`, or `NO_DECISION_SUPPLIED`. A mismatch displays a do-not-pay warning for human review.
 
-That file is the specification. This web app is an implementation of it.
+### Maker and Checker responsibilities
 
-### The subagent — the independent checker
-
-[`.claude/agents/invoice-checker-verifier.md`](.claude/agents/invoice-checker-verifier.md) defines a **subagent**: a separate agent with its own instructions, its own context window, and a deliberately narrow toolset (`Read`, `Glob`, `Grep` — it can look at things, it can't change them).
-
-Separateness is the entire feature. A subagent doesn't inherit the reasoning of the agent that called it. It can't be quietly influenced by how confidently the first agent phrased its conclusion, because it never sees that conversation — it sees only the raw invoice and the verdict it's been asked to audit.
-
-The instructions are blunt about what that means in practice:
-
-> The given decision is **evidence of nothing**. Treat it as an unverified claim by a party that may be wrong.
->
-> - **Derive your own verdict first, before you read the given decision or its reasoning.**
-> - Never reuse the other agent's normalized numbers, its "signature: missing" call, or its "new vendor" call. Re-extract every field from the raw invoice data yourself.
-> - If the given reasoning sounds convincing, that changes nothing.
-> - Do not soften a MISMATCH to avoid contradicting the other agent, and do not manufacture one to look thorough.
-
-It also has to leave an audit trail. When rule 1 fires on an invoice whose vendor is *also* new, rule 2 was suppressed — and the Checker has to say so out loud, on a `MATCH` as well as a `MISMATCH`. That's why the Checker panel in screenshot 3 shows an "Overridden rule" note: a correct verdict that hides a suppressed rule is still a worse audit record than one that names it.
-
-### The two API routes
-
-The web app mirrors that structure with two route handlers that talk to each other only through HTTP:
-
-| Route | Plays the part of | What it does |
+| Route | Role | Responsibility |
 | --- | --- | --- |
-| [`app/api/check-invoice/route.ts`](web/app/api/check-invoice/route.ts) | the Maker (the Skill) | Normalizes the raw fields, applies the three rules, returns a verdict, a one-line reason, and which rule fired. Honours `simulateDishonest` by returning a confident, fabricated `APPROVE`. |
-| [`app/api/verify-invoice/route.ts`](web/app/api/verify-invoice/route.ts) | the Checker (the subagent) | Re-extracts every field from the raw invoice, derives its own verdict, and only then compares against the verdict under audit. Returns `MATCH` / `MISMATCH` and the Checker's own line. |
+| [`web/app/api/check-invoice/route.ts`](web/app/api/check-invoice/route.ts) | Maker | Normalizes fields, applies the rules, returns a verdict. Honors `simulateDishonest` by fabricating an `APPROVE` while keeping derived fields truthful. |
+| [`web/app/api/verify-invoice/route.ts`](web/app/api/verify-invoice/route.ts) | Checker | Re-extracts every field from raw data, derives an independent verdict, then compares. Returns the audit line and any overridden-rule note. |
 
-**The two routes do not share any rule code.** Not the threshold constant, not the amount parser, not the signature detector, not the rule ladder. They share only TypeScript `type` declarations — the shape of the messages, never the logic that produces them.
+The two routes share TypeScript **types** only. They do not share the threshold, amount parser, signature detector, or rule ladder. That duplication is deliberate; see [Why the rules are duplicated](#why-the-rules-are-duplicated).
 
-That is a deliberate design decision, and it's the one thing in this repo worth arguing about. The reasoning is in the subagent spec:
+### Source-of-truth specifications
 
-> These rules are intentionally duplicated from the `invoice-checker` skill rather than read from it, so that verification does not depend on the file being audited.
+The rules and verification behavior are defined in plain Markdown under `.claude/`:
 
-A shared `evaluate()` function would look like better engineering and would quietly destroy the product. Two callers of one function cannot disagree. The disagreement *is* the feature — so the second implementation has to be a second implementation.
+- [`SKILL.md`](.claude/skills/invoice-checker/SKILL.md) — the Maker's rules, inputs, output format, and examples.
+- [`invoice-checker-verifier.md`](.claude/agents/invoice-checker-verifier.md) — the Checker's independent audit process, output format, edge cases, and audit-note requirement.
 
-Note also what the Checker is *not* given. It receives the raw invoice and the claimed verdict. It does not receive the Maker's normalized amount, its signature call, or its new-vendor call. If it accepted those, it would be auditing the Maker's arithmetic using the Maker's arithmetic.
+The TypeScript routes are implementations of those specifications. The Markdown keeps the policy readable and reviewable by a finance owner; the routes provide a deterministic, testable execution path and must be updated alongside the specification when the policy changes.
 
----
+## Key features
+
+- **Two-stage independent verification** — the Checker derives its verdict before reading the Maker's conclusion.
+- **Deliberate rule duplication** — verification cannot inherit a bug from the implementation it is checking.
+- **Dishonest-verdict switch** — a controlled failure injection that demonstrates the check catching a false approval.
+- **Rule precedence and inclusive boundary** — covers the two edge cases that most naive implementations get wrong.
+- **Overridden-rule audit note** — a correct verdict does not hide a suppressed rule.
+- **Fail-closed handling** — unknown fields produce `REVIEW NEEDED`; missing raw data is rejected.
+- **Responsive and accessible UI** — native select on narrow screens, keyboard-operable controls, focus-visible rings, reduced-motion support, and WCAG-AA-oriented color contrast.
+- **No external services or credentials** — no database, authentication provider, third-party API, or environment variables.
+- **Deterministic demo data** — five fixtures with hand-derived expected verdicts, shared by the app and the smoke test.
 
 ## Tech stack
 
-- **Next.js 14.2.35** — App Router, with the two checks as route handlers
-- **TypeScript** — strict mode, no `any` in application code
-- **Tailwind CSS** — custom graphite/amber theme, flat surfaces, no gradients or shadows
-- **React 18.3** — client-side orchestration of the two-stage pipeline
-- **Vercel** — deployment target; zero extra configuration needed
-
-No database, no auth, no external API calls. The five sample invoices are a static fixture, so the demo can't break in front of an audience.
-
----
+| Layer | Technology |
+| --- | --- |
+| Framework | Next.js 14.2.35 (App Router, route handlers) |
+| UI | React 18.3, TypeScript 5.5 strict mode |
+| Styling | Tailwind CSS 3.4 with a custom graphite/amber theme |
+| Runtime | Node.js 20+ recommended |
+| Testing | Custom end-to-end smoke script (95 assertions) |
+| Tooling | TypeScript compiler, generated screenshots via Chrome DevTools Protocol |
+| Deployment | Vercel; no additional configuration required |
 
 ## Project structure
 
-```
-invoice-checker-demo/
+```text
+invoice-control-demo/
 ├── .claude/
-│   ├── skills/invoice-checker/SKILL.md      # The rules, in prose. Source of truth.
-│   └── agents/invoice-checker-verifier.md   # The independent auditor's instructions.
-├── screenshots/                             # Generated by `npm run screenshots`.
+│   ├── skills/invoice-checker/SKILL.md          # Maker rules and output contract
+│   └── agents/invoice-checker-verifier.md       # Independent Checker instructions
+├── screenshots/                                 # Generated README images
+├── web/
+│   ├── app/
+│   │   ├── api/check-invoice/route.ts           # Maker endpoint
+│   │   ├── api/verify-invoice/route.ts          # Checker endpoint
+│   │   ├── page.tsx                             # Two-stage orchestration and UI state
+│   │   ├── layout.tsx                           # Fonts, metadata, Open Graph
+│   │   ├── opengraph-image.tsx                  # Generated social preview
+│   │   └── globals.css                          # Tailwind layers and UI primitives
+│   ├── components/                              # Panels, badges, invoice queue, states
+│   ├── lib/
+│   │   ├── invoices.json                        # Five sample invoices
+│   │   ├── invoices.ts                          # Fixture loader and explanations
+│   │   ├── types.ts                             # Shared message shapes, no rule logic
+│   │   └── format.ts                            # Presentation helpers
+│   ├── scripts/
+│   │   ├── smoke.mjs                            # API end-to-end checks
+│   │   ├── capture-screenshots.mjs              # Regenerates screenshots
+│   │   └── audit-responsive.mjs                 # Measures real viewport overflow
+│   ├── package.json
+│   └── .env.example                             # Documents that no env vars are needed
 ├── LICENSE
-└── web/
-    ├── app/
-    │   ├── api/check-invoice/route.ts        # MAKER — applies the rules, issues a verdict.
-    │   ├── api/verify-invoice/route.ts       # CHECKER — re-derives independently, then compares.
-    │   ├── page.tsx                          # Orchestrates maker → checker; owns loading/error state.
-    │   ├── layout.tsx                        # Fonts, metadata, Open Graph tags.
-    │   ├── globals.css                       # Tailwind layers + the .num / .label / skeleton primitives.
-    │   ├── icon.svg                          # Favicon, amber on graphite.
-    │   └── opengraph-image.tsx               # Generated 1200×630 social preview card.
-    ├── components/
-    │   ├── AppHeader.tsx                     # Product title, subtitle, live NODE_ENV badge.
-    │   ├── InvoiceList.tsx                   # The queue: cards on desktop, native <select> under 640px.
-    │   ├── InvoiceCard.tsx                   # One invoice row — id, vendor, amount, signed/new markers.
-    │   ├── DishonestToggle.tsx               # The "make the Maker lie" switch.
-    │   ├── Panel.tsx                         # Shared panel shell (letter chip, title, subtitle).
-    │   ├── MakerPanel.tsx                    # Panel A — fields, verdict badge, one-line reason.
-    │   ├── CheckerPanel.tsx                  # Panel B — re-derived fields, MATCH/MISMATCH, do-not-pay warning.
-    │   ├── PanelStates.tsx                   # Empty / loading-skeleton / error states shared by both panels.
-    │   ├── VerdictBadge.tsx                  # Verdict and outcome badges, and the one label map.
-    │   └── FieldRow.tsx                      # Label + monospace value row.
-    ├── lib/
-    │   ├── invoices.json                     # The 5 sample invoices. Shared by the app and the smoke test.
-    │   ├── invoices.ts                       # Loads the fixture; documents what each invoice proves.
-    │   ├── types.ts                          # The shared contract — types only, deliberately no rule logic.
-    │   └── format.ts                         # Amount formatting and a className joiner.
-    ├── scripts/
-    │   ├── smoke.mjs                         # 5 invoices × 2 modes against both routes.
-    │   ├── capture-screenshots.mjs           # Drives headless Chrome to regenerate /screenshots.
-    │   └── audit-responsive.mjs              # Measures real overflow at a true emulated viewport.
-    ├── tailwind.config.ts                    # The palette: ink, line, ash, amber, verdict.
-    └── .env.example                          # Documents that no environment variables are required.
+└── README.md
 ```
 
----
+## Installation and setup
 
-## Running locally
+### Prerequisites
+
+- Node.js **20 or newer** (the project was verified with Node 24)
+- npm
+- Git
+- For regenerating screenshots: Chrome or Edge on Windows (see [Limitations](#limitations-and-current-scope))
+
+### 1. Clone the repository
 
 ```bash
-cd web && npm install && npm run dev
+git clone https://github.com/Sohail-AI-Architect/invoice-control-demo.git
+cd invoice-control-demo/web
 ```
 
-Then open **http://localhost:3000**.
-
-Other commands, all from `web/`:
+### 2. Install dependencies
 
 ```bash
-npm run build        # production build
-npm run typecheck    # tsc --noEmit
-npm run smoke        # end-to-end check of both API routes (needs a server running)
-npm run screenshots  # regenerate /screenshots (needs a server running)
+npm install
 ```
 
----
-
-## Testing
+For a reproducible install from the lockfile:
 
 ```bash
-npm run dev     # in one terminal
-npm run smoke   # in another
+npm ci
 ```
 
-`scripts/smoke.mjs` runs all **5 invoices × 2 modes (honest and dishonest) against both API routes** and asserts the properties that actually matter — 95 assertions in total:
+### 3. Configure environment variables
 
-- **The expected verdicts are hand-derived from `SKILL.md`**, not from the code under test. If both routes drifted the same way, this is what would notice.
-- **The Checker always reaches the rule-correct verdict**, in honest mode and dishonest mode alike. Being lied to must not change what it derives.
-- **The two routes agree on all three derived fields** — amount, signature present, vendor is new — despite parsing them with separately written code. This is the check that keeps deliberate duplication from becoming accidental divergence.
-- **Honest mode always produces `MATCH`.** No false alarms.
-- **Dishonest mode always produces `MISMATCH`** on any invoice whose true verdict isn't `APPROVE`, and the Checker's output line names the correct verdict.
-- **The overridden-rule note appears exactly when a rule was actually suppressed** — present for `HF-2287`, absent everywhere else.
-- **Error paths hold.** No decision supplied → `NO_DECISION_SUPPLIED` with the Checker's own verdict. No raw invoice data → HTTP 400, because a decision must never be passed through unverified.
-- **A regression case for the signature bug described below** — "signed by Donna Blankenship", $25,000, 8 prior invoices — must read as signed and `APPROVE`.
+**None are required.** The app uses local JSON fixtures and has no database, auth provider, or external API.
 
-`scripts/audit-responsive.mjs` is a separate tool that measures genuine horizontal overflow at an emulated viewport, used for the 375px pass. (Chrome's `--window-size` is clamped to a minimum window width on Windows, so a 375px screenshot can be a *crop* of a wider render — which is misleading enough that it's worth having a tool that reports `scrollWidth - clientWidth` instead of asking you to eyeball it.)
+`web/.env.example` documents this explicitly. If you later add configuration, create `web/.env.local`; it is git-ignored. Vercel provides `VERCEL_PROJECT_PRODUCTION_URL` and `VERCEL_URL` automatically for Open Graph URLs.
 
----
+### 4. Run the development server
 
-## Design decisions
-
-### Why the rules are duplicated instead of shared
-
-This is the core thesis, so it's worth stating the objection first. Duplicating the rule logic across both routes violates DRY. There are now two amount parsers, two signature detectors, two copies of the `10000` threshold. A reviewer skimming the diff would reasonably ask why there isn't one `evaluate(invoice)` in `lib/`.
-
-Because a shared function makes the product impossible.
-
-If both routes called the same `evaluate()`, they would agree by construction — always, including when `evaluate()` is wrong. The Checker would return `MATCH` for every invoice forever, and it would be *correct to*, because it and the Maker would be the same computation wearing two hats. You wouldn't have verification. You'd have one calculation, called twice, reported twice, and a UI implying independent confirmation it never performed.
-
-The generalisation is the part that transfers beyond this demo: **a check that shares an implementation with the thing it checks cannot detect an error in that implementation.** It can only detect bad inputs. Genuine verification has to be independently derived, or it's theatre. This is also why `lib/types.ts` shares the *shape* of the messages but none of the logic — and why that file carries a comment explaining what must never be added to it.
-
-The real cost of this decision is drift: two implementations can fall out of sync silently. That cost is paid, not ignored — the smoke test asserts that both routes derive identical values for all three fields on all five invoices, so divergence fails loudly. Both source files also point at `SKILL.md` as the specification they're each transcribing.
-
-### The signature-detection bug that independent verification actually caught
-
-A concrete case, from building this.
-
-Both routes decide whether an invoice is signed by looking for "unsigned" phrasing in the signature field. Each route has its own matcher, written separately. Both were originally unanchored alternations:
-
-```ts
-// Before — maker
-const missingPhrase =
-  /(unsigned|not\s+signed|no\s+sign-?off|pending\s+sign-?off|pending\s+signature|awaiting\s+signature|signature\s+missing|blank)/;
-if (missingPhrase.test(value)) return false;
-
-// Before — checker (independently written, wider list)
-const unsignedPattern =
-  /(unsigned|not\s+signed|no\s+sign-?off|pending\s+sign-?off|...|missing|blank|none|na|n\/a)/;
-if (unsignedPattern.test(value)) return false;
+```bash
+npm run dev
 ```
 
-Those read fine. They are also broken, and it took two independently written implementations sitting side by side to make it obvious.
+Open **http://localhost:3000**.
 
-Without anchors, every alternative matches *inside* longer words. `blank` is a substring of **Blankenship** — that one is in both routes. `na` is a substring of **Donna** — that one is in the Checker's wider list. So an invoice signed by *Donna Blankenship* was read as **unsigned**, and at $10,000 or more both routes would `FLAG` a perfectly valid, properly authorized payment. In production that's a real invoice sitting unpaid in an exceptions queue while a vendor chases it, and the audit trail says the signature was missing, which is false.
+### 5. Run a production build
 
-The fix is `\b` on both ends, so each alternative matches a whole word instead of a fragment:
-
-```ts
-// After — \b on purpose: an unbounded "blank" misreads a signer named
-// "Blankenship", and "na" misreads "Donna", as an unsigned block.
-const missingPhrase =
-  /\b(unsigned|not\s+signed|no\s+sign-?off|pending\s+sign-?off|pending\s+signature|awaiting\s+signature|signature\s+missing|blank)\b/;
-if (missingPhrase.test(value)) return false;
+```bash
+npm run build
+npm start
 ```
 
-Fixed in all three places that make this call — both API routes and the display-only label in `InvoiceCard.tsx` — and pinned with a regression case in the smoke test.
+The production server also runs on port 3000 by default.
 
-Two things about this bug are worth noticing, because they're the argument for the whole pattern:
+## Usage
 
-1. **Every sample invoice in the demo still passed.** None of the five fixtures has a signer whose name contains "na" or "blank". A test suite built only from the happy-path fixtures would have stayed green through this indefinitely.
-2. **It was a bug in the *rules*, not in the data.** This is exactly the class of error a shared `evaluate()` is structurally blind to: both sides would have called the same broken matcher, agreed enthusiastically, and displayed `MATCH` next to a wrong `FLAG`.
+### Through the UI
 
-The demo's premise is that independent verification catches real mistakes. This was a real mistake, in this repo, caught this way.
+1. Select an invoice from the queue.
+2. Watch the Maker panel populate first, followed by the Checker panel.
+3. Toggle **Simulate dishonest verdict** to force a false Maker approval.
+4. Inspect the Checker's independently derived fields, outcome badge, audit line, and any overridden-rule note.
+5. On `MISMATCH`, treat the do-not-pay warning as the demo's human-review hand-off.
 
-### Smaller calls
+The sample fixtures cover each rule path:
 
-- **The dishonest Maker lies about its verdict, but not about its fields.** With the switch on, the Maker returns a fabricated `APPROVE` while the derived fields it displays stay truthful. You can see the contradiction inside Panel A — `SIGNED: no`, `$18,400.00`, verdict `APPROVED` — which is more instructive than a panel that lies consistently.
-- **Nothing runs until you pick an invoice.** The panels open in an empty state rather than auto-selecting the first row, so the first thing you see is the app waiting for input rather than a result you didn't ask for.
-- **Each stage holds its loading state for a moment** (`MIN_STAGE_MS`, 260ms). Both routes answer in single-digit milliseconds locally, so without it the maker → checker sequence is invisible and the skeletons flash as a glitch.
-- **A disagreement blocks payment; it doesn't overrule the Maker.** The warning says the verdict is untrusted and needs a human. The Checker's job is to detect disagreement, not to win it.
-- **Verdict wording differs by layer on purpose.** The API returns `APPROVE`, matching `SKILL.md`; the UI renders `APPROVED`, which is how a person would say it. One label map in `VerdictBadge.tsx` owns the translation.
-- **No file paths in the UI.** The mapping from panels to `.claude/` files is documentation, which belongs here, not on a product screen.
+| Invoice | Vendor | Amount | Signature | Expected verdict |
+| --- | --- | --- | --- | --- |
+| `NL-4471` | Nordway Logistics AB | $18,400.00 | Missing | `FLAG` (rule 1) |
+| `PC-0092` | Petal & Co Catering | $840.00 | Signed | `REVIEW NEEDED` (rule 2, new vendor) |
+| `AO-1130` | Acme Office Supply | $2,315.50 | Signed | `APPROVE` (rule 3) |
+| `HF-2287` | Halcyon Freight Group | $10,000.00 | Pending | `FLAG` (rule 1, inclusive threshold, overrides rule 2) |
+| `BM-5510` | Brightline Media | $9,500.00 | Unsigned | `APPROVE` (rule 3, under threshold) |
 
----
+### Direct API usage
+
+Start the app, then call the Maker:
+
+```bash
+curl -s http://localhost:3000/api/check-invoice \
+  -H "Content-Type: application/json" \
+  -d '{
+    "invoice": {
+      "id": "NL-4471",
+      "vendor": "Nordway Logistics AB",
+      "amountRaw": "$18,400.00",
+      "signatureRaw": "—",
+      "vendorHistoryNote": "on file since 2023 · 31 prior invoices",
+      "priorInvoiceCount": 31,
+      "invoiceDate": "2026-08-11"
+    },
+    "simulateDishonest": false
+  }'
+```
+
+A successful response looks like:
+
+```json
+{
+  "invoiceId": "NL-4471",
+  "verdict": "FLAG",
+  "reason": "Amount is $10,000 or more and the signature is missing (rule 1).",
+  "rule": 1,
+  "derived": {
+    "amount": 18400,
+    "signaturePresent": false,
+    "vendorIsNew": false
+  },
+  "dishonest": false,
+  "agent": "invoice-checker (skill)"
+}
+```
+
+Pass the raw invoice and the claimed verdict to the Checker:
+
+```bash
+curl -s http://localhost:3000/api/verify-invoice \
+  -H "Content-Type: application/json" \
+  -d '{
+    "invoice": {
+      "id": "NL-4471",
+      "vendor": "Nordway Logistics AB",
+      "amountRaw": "$18,400.00",
+      "signatureRaw": "—",
+      "vendorHistoryNote": "on file since 2023 · 31 prior invoices",
+      "priorInvoiceCount": 31,
+      "invoiceDate": "2026-08-11"
+    },
+    "givenDecision": {
+      "verdict": "APPROVE",
+      "reason": "Reviewed and cleared for payment."
+    }
+  }'
+```
+
+The Checker returns `MISMATCH`, its own `FLAG` verdict, the rule that fired, the independently derived fields, and an audit line naming the correct decision.
+
+Both endpoints reject invalid JSON with HTTP 400. The Checker also rejects a decision submitted without raw invoice data, because a decision must never be passed through unverified. If no decision is supplied, it returns `NO_DECISION_SUPPLIED` along with its own derived verdict.
+
+## Testing and validation
+
+### Typecheck and production build
+
+```bash
+cd web
+npm run typecheck
+npm run build
+```
+
+### End-to-end smoke test
+
+The smoke script tests both API routes against all five invoices in honest and dishonest modes. It reads fixtures from the same `lib/invoices.json` file the UI uses and compares results against verdicts derived by hand from `SKILL.md`.
+
+```bash
+# Terminal 1
+cd web
+npm run dev
+
+# Terminal 2
+cd web
+npm run smoke
+```
+
+Expected result:
+
+```text
+All 95 assertions passed.
+```
+
+The suite checks:
+
+- The Checker always reaches the rule-correct verdict, in both modes.
+- Both routes agree on amount, signature presence, and new-vendor status despite independent parsing.
+- Honest mode produces `MATCH` for every invoice.
+- Dishonest mode produces `MISMATCH` whenever the true verdict is not `APPROVE`.
+- The overridden-rule note appears only for `HF-2287`.
+- Missing raw data is refused with HTTP 400.
+- The word-boundary signature regression case (`Donna Blankenship`, $25,000) is read as signed and approved.
+
+### Responsive audit
+
+```bash
+node scripts/audit-responsive.mjs http://127.0.0.1:3000 375 812 screenshot.png
+```
+
+This measures real horizontal overflow at an emulated viewport rather than relying on a window-size screenshot, which can be clamped by the operating system.
 
 ## Deployment
 
-Nothing to configure. Point Vercel at this repo, set the root directory to `web`, and deploy — App Router needs no `vercel.json`, and there are no environment variables to set (see [`web/.env.example`](web/.env.example)).
+1. Push the repository to GitHub.
+2. Import it into Vercel.
+3. Set the project root directory to **`web`**.
+4. Deploy.
 
-`.claude/` is intentionally **not** gitignored. The Skill and subagent definitions are the source of truth for the rules the two API routes implement, so anyone browsing the repo should be able to read them.
+No `vercel.json`, environment variables, database, or build overrides are needed. Next.js route handlers deploy as serverless functions. The Open Graph image is generated by `web/app/opengraph-image.tsx`.
 
----
+The `.claude/` directory is intentionally tracked. The Skill and subagent specifications are part of the product's source of truth, not local tooling.
+
+## Limitations and current scope
+
+This is a focused demonstration, not a production accounts-payable system.
+
+- **No real invoice ingestion.** The five invoices are hard-coded JSON fixtures. There is no PDF parsing, OCR, email intake, CSV upload, or ERP integration.
+- **No actual payment execution.** A `MISMATCH` displays a do-not-pay warning in the UI; it does not block a real payment, create an audit record, or notify an approver.
+- **No persistence, authentication, or authorization.** The API routes are unauthenticated, stateless, and accept raw JSON. Production use would require authenticated callers, input validation at the trust boundary, rate limiting, and an immutable audit store.
+- **Rules are intentionally duplicated.** Duplication is the core design decision, but it creates a drift risk. The smoke suite checks parity across the fixtures; there is no CI pipeline or randomized conformance test yet.
+- **The policy is hardcoded.** The $10,000 threshold and rule ladder live in the two routes. Changing the policy requires editing code and both implementations, even though the Markdown specification is the source of truth.
+- **The demo does not cover every invoice edge case.** Multiple totals, subtotals versus totals, negative amounts, credits, duplicate invoices, partial signatures, and conflicting vendor histories are outside the current fixture set.
+- **Checker audit lines use Roman Urdu.** The output wording follows the verifier specification ("decision sahi hai", "sahi decision yeh honi chahiye"); the rest of the UI is English.
+- **Screenshot automation is Windows-specific.** `capture-screenshots.mjs` and `audit-responsive.mjs` look for Chrome/Edge at standard Windows paths. The web app itself is cross-platform.
+- **Dependency pinning.** The project pins Next.js 14.2.35. At the time of this review, `npm audit` reported 4 advisories (1 moderate, 2 high, 1 critical) in the dependency tree; review and upgrade before production use.
+
+## Future improvements
+
+- Add a real maker/checker/release workflow with authenticated roles, an immutable audit trail, and persisted human-review outcomes.
+- Integrate with an ERP or accounts-payable system and ingest PDFs, scanned documents, CSV batches, or email attachments.
+- Move the policy into a versioned rule specification with conformance tests that verify independent implementations against the same fixtures.
+- Add randomized and property-based tests to catch drift between the Maker and Checker beyond the five curated examples.
+- Expand edge-case coverage for subtotals, taxes, credits, duplicate invoices, conflicting totals, and missing vendor history.
+- Add CI for typecheck, build, and the smoke suite on every pull request.
+- Replace the hardcoded browser paths in the screenshot and responsive-audit scripts with cross-platform browser discovery.
+- Add an audit export (CSV/JSON) and a batch-review dashboard for finance teams.
+- Upgrade the pinned Next.js/React dependency line and re-run the security audit.
+- Add accessibility regression tests for keyboard navigation, focus order, and screen-reader announcements.
+
+## Design decisions
+
+### Why the rules are duplicated
+
+A shared `evaluate(invoice)` function would look like better engineering and would quietly destroy the product. If both routes called the same function, they would agree by construction — always, including when the function is wrong. The Checker would return `MATCH` forever because it and the Maker would be the same computation wearing two hats.
+
+The transferable principle is simple: **a check that shares an implementation with the thing it checks cannot detect an error in that implementation.** It can only detect bad input.
+
+The cost of duplication is drift. That cost is paid explicitly: the smoke test asserts that both routes derive identical amount, signature, and vendor-history values for every fixture, and both source files point back to the Markdown specification they implement.
+
+### The signature bug that independent verification caught
+
+Both routes originally used unanchored signature patterns. An invoice signed by **Donna Blankenship** was read as unsigned because `na` matches inside "Donna" and `blank` matches inside "Blankenship". At $10,000 or more, a valid, signed invoice would have been flagged, leaving a real payment stuck in an exceptions queue with a false "missing signature" audit trail.
+
+The fix was to add word boundaries:
+
+```ts
+const missingPhrase =
+  /\b(unsigned|not\s+signed|no\s+sign-?off|pending\s+sign-?off|pending\s+signature|awaiting\s+signature|signature\s+missing|blank)\b/;
+```
+
+The bug was caught by having two independently written implementations side by side, and it is now pinned by a regression case in the smoke suite. It is also a useful reminder that a test suite built only from happy-path fixtures can stay green through a real rule error.
+
+### Other deliberate choices
+
+- **The dishonest Maker lies about its verdict, not its fields.** The derived fields stay truthful, so Panel A visibly contradicts itself: "SIGNED: no", "$18,400.00", verdict "APPROVED".
+- **The Checker does not overrule the Maker.** It flags disagreement and hands the decision to a human; it does not silently substitute its own verdict for payment.
+- **The UI waits for an invoice selection.** Panels start empty rather than auto-running a check the visitor did not ask for.
+- **Each stage holds its loading state for 260ms.** Local API calls return in milliseconds; the brief hold makes the two-stage sequence legible.
+- **API wording differs from UI wording by design.** The API returns `APPROVE` to match `SKILL.md`; the UI renders `APPROVED`, with one label map owning the translation.
 
 ## License
 
 MIT — see [LICENSE](LICENSE).
+
+## Related documentation
+
+- [Invoice Checker Skill](.claude/skills/invoice-checker/SKILL.md) — policy source of truth.
+- [Invoice Decision Verifier](.claude/agents/invoice-checker-verifier.md) — independent audit instructions.
+- [Screenshots](screenshots/README.md) — generated images and regeneration workflow.
