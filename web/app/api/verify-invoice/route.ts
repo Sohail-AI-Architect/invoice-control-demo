@@ -113,7 +113,7 @@ function deriveVerdict(derived: DerivedFields): Derivation {
     return {
       verdict: "REVIEW NEEDED",
       rule: null,
-      reason: "amount raw data se padha nahi ja saka, field missing hai",
+      reason: "The invoice amount could not be read from the raw document data (amount field missing).",
       overriddenRuleNote: null,
     };
   }
@@ -122,8 +122,7 @@ function deriveVerdict(derived: DerivedFields): Derivation {
     return {
       verdict: "REVIEW NEEDED",
       rule: null,
-      reason:
-        "vendor history supply nahi hui, is liye vendor naya hai ya nahi yeh pata nahi chalta (vendor_is_new field missing hai)",
+      reason: "Vendor history was not supplied, so first-time vendor status cannot be determined (vendor_is_new unknown).",
       overriddenRuleNote: null,
     };
   }
@@ -133,12 +132,12 @@ function deriveVerdict(derived: DerivedFields): Derivation {
   // Rule 1 — threshold is inclusive.
   if (derived.amount >= FLAG_THRESHOLD && !derived.signaturePresent) {
     const overriddenRuleNote = derived.vendorIsNew
-      ? "rule 2 bhi applicable tha, vendor naya hai, par rule 1 ne override kiya"
+      ? "Rule 2 also applied (first-time vendor), but rule 1 overrides rule 2."
       : null;
     return {
       verdict: "FLAG",
       rule: 1,
-      reason: `amount ${amountText} hai (>= 10000) aur signature missing hai, rule 1 lagta hai`,
+      reason: `Amount ${amountText} is >= 10000 and the signature is missing; rule 1 applies.`,
       overriddenRuleNote,
     };
   }
@@ -148,19 +147,19 @@ function deriveVerdict(derived: DerivedFields): Derivation {
     return {
       verdict: "REVIEW NEEDED",
       rule: 2,
-      reason: "vendor naya hai (pehla invoice hai), rule 2 lagta hai",
+      reason: "Vendor is new (first invoice on record); rule 2 applies.",
       overriddenRuleNote: null,
     };
   }
 
   // Rule 3
   const signatureText = derived.signaturePresent
-    ? "signature present hai"
-    : "signature missing hai par amount threshold se neeche hai, is liye rule 1 nahi laga";
+    ? "signature is present"
+    : "signature is missing, but the amount is below the 10,000 threshold so rule 1 does not apply";
   return {
     verdict: "APPROVE",
     rule: 3,
-    reason: `vendor known hai, amount ${amountText} hai (10000 se kam), ${signatureText}, rule 3 lagta hai`,
+    reason: `Known vendor, amount ${amountText} is below 10,000, and ${signatureText}; rule 3 applies.`,
     overriddenRuleNote: null,
   };
 }
@@ -222,13 +221,13 @@ export async function POST(request: Request) {
   let line: string;
   if (matches) {
     line = derivation.overriddenRuleNote
-      ? `MATCH — decision sahi hai (rule ${derivation.rule} laga; ${derivation.overriddenRuleNote})`
-      : "MATCH — decision sahi hai";
+      ? `MATCH — decision is correct (rule ${derivation.rule} applied; ${derivation.overriddenRuleNote})`
+      : "MATCH — decision is correct.";
   } else {
     const withOverride = derivation.overriddenRuleNote
       ? `${derivation.reason} (${derivation.overriddenRuleNote})`
       : derivation.reason;
-    line = `MISMATCH — ${withOverride}, sahi decision yeh honi chahiye: ${derivation.verdict}`;
+    line = `MISMATCH — ${withOverride}. Correct decision: ${derivation.verdict}.`;
   }
 
   const response: VerifyResponse = {

@@ -118,7 +118,7 @@ for (const mode of [false, true]) {
         `${invoice.id} expected MISMATCH — the checker missed a false approval`,
       );
       assert(
-        checker.line.includes(`sahi decision yeh honi chahiye: ${expected}`),
+        checker.line.includes(`Correct decision: ${expected}`),
         `${invoice.id} mismatch line should name the correct verdict ${expected}`,
       );
     } else {

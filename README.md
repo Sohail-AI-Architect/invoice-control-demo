@@ -8,6 +8,7 @@
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.5-3178C6?logo=typescript&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-3.4-06B6D4?logo=tailwindcss&logoColor=white)
 ![Pattern](https://img.shields.io/badge/Pattern-Maker%2FChecker-7C3AED)
+![CI](https://github.com/Sohail-AI-Architect/invoice-control-demo/actions/workflows/ci.yml/badge.svg)
 ![License](https://img.shields.io/badge/License-MIT-yellow.svg)
 
 ## Live demo
@@ -325,13 +326,18 @@ Both endpoints reject invalid JSON with HTTP 400. The Checker also rejects a dec
 
 ## Testing and validation
 
-### Typecheck and production build
+### Lint, typecheck, and production build
 
 ```bash
 cd web
+npm run lint
 npm run typecheck
 npm run build
 ```
+
+### CI (GitHub Actions)
+
+CI runs on push/PR to `main`: `npm ci`, `npm run lint`, `npm run typecheck`, `npm run build`, then starts the app and runs `node scripts/smoke.mjs` against localhost.
 
 ### End-to-end smoke test
 
