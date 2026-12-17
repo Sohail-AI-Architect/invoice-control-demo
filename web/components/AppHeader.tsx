@@ -1,7 +1,8 @@
+﻿import { ThemeToggle } from "./ThemeToggle";
+
 /**
- * Product header. `process.env.NODE_ENV` is statically inlined at build time by
- * Next, so the environment chip reports the real build environment rather than
- * a hardcoded "demo" label.
+ * Product header.
+ * Shows app identity, environment, and theme toggle.
  */
 const ENV_LABEL = process.env.NODE_ENV === "production" ? "production" : "development";
 
@@ -26,6 +27,7 @@ export function AppHeader() {
         </div>
 
         <div className="flex shrink-0 items-center gap-2">
+          <ThemeToggle />
           <span className="label hidden sm:inline">env</span>
           <code className="num border border-line-strong bg-ink-sunken px-2 py-0.5 text-2xs text-ash-dim">
             {ENV_LABEL}

@@ -1,53 +1,77 @@
-@tailwind base;
+﻿@tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
-  html {
+  :root {
     color-scheme: dark;
+    --ink: #14171C;
+    --ink-raised: #191D23;
+    --ink-sunken: #111419;
+    --ink-hover: #1E232B;
+    --line: #262B33;
+    --line-strong: #333A44;
+    --ash: #E6E8EB;
+    --ash-dim: #9AA2AD;
+    --ash-faint: #818994;
+    --amber: #C88A3A;
+    --amber-bright: #DDA05A;
+    --amber-dim: #8A6029;
+    --amber-wash: #2A2115;
+    --verdict-flag: #D06B5E;
+    --verdict-flag-wash: #2B1917;
+    --verdict-review: #C88A3A;
+    --verdict-review-wash: #2A2115;
+    --verdict-approve: #5C9A69;
+    --verdict-approve-wash: #16221A;
   }
+
+  html[data-theme="light"] {
+    color-scheme: light;
+    --ink: #f4f6f8;
+    --ink-raised: #ffffff;
+    --ink-sunken: #edf1f5;
+    --ink-hover: #eef3f8;
+    --line: #d7dde5;
+    --line-strong: #b9c5d3;
+    --ash: #1d2733;
+    --ash-dim: #516173;
+    --ash-faint: #6b7c8f;
+    --amber: #a86512;
+    --amber-bright: #c87a1d;
+    --amber-dim: #8a5a1f;
+    --amber-wash: #fbf2e6;
+    --verdict-flag: #c44f43;
+    --verdict-flag-wash: #fdeceb;
+    --verdict-review: #b06a11;
+    --verdict-review-wash: #fbf3e6;
+    --verdict-approve: #2f8a4e;
+    --verdict-approve-wash: #eaf7ee;
+  }
+
+  html { color-scheme: dark; }
+  html[data-theme="light"] { color-scheme: light; }
 
   body {
     @apply bg-ink text-ash antialiased;
-    /* Flat surface: no gradients, no vignettes. */
     font-feature-settings: "cv02", "cv03", "cv04";
+    transition: background-color 220ms ease, color 220ms ease;
   }
 
-  /* Tabular figures everywhere numbers appear, so columns line up. */
   .num {
     @apply font-mono;
     font-variant-numeric: tabular-nums;
     font-feature-settings: "tnum";
   }
 
-  ::selection {
-    background-color: #8a6029;
-    color: #f3f4f6;
-  }
+  ::selection { background-color: #8a6029; color: #f3f4f6; }
 }
 
 @layer components {
-  /* Small uppercase label used above fields and panel sections. */
-  .label {
-    @apply text-2xs uppercase tracking-label text-ash-faint;
-  }
-
-  /* Focus ring: 1px amber, offset against the ink background, no glow.
-     focus-visible only, so mouse users never see it but keyboard users always do. */
-  .focus-line {
-    @apply outline-none ring-1 ring-amber ring-offset-2 ring-offset-ink;
-  }
-
-  .focusable {
-    @apply outline-none focus-visible:ring-1 focus-visible:ring-amber focus-visible:ring-offset-2 focus-visible:ring-offset-ink;
-  }
-
-  /* Indeterminate progress bar for loading panels — a sliding hairline,
-     no spinner, in keeping with the flat aesthetic. */
-  .progress-line {
-    @apply relative h-px w-full overflow-hidden bg-line;
-  }
-
+  .label { @apply text-2xs uppercase tracking-label text-ash-faint; }
+  .focus-line { @apply outline-none ring-1 ring-amber ring-offset-2 ring-offset-ink; }
+  .focusable { @apply outline-none focus-visible:ring-1 focus-visible:ring-amber focus-visible:ring-offset-2 focus-visible:ring-offset-ink; }
+  .progress-line { @apply relative h-px w-full overflow-hidden bg-line; }
   .progress-line::after {
     content: "";
     @apply absolute inset-y-0 left-0 w-1/3 bg-amber;
@@ -55,59 +79,21 @@
   }
 }
 
-@keyframes slide {
-  0% {
-    transform: translateX(-100%);
-  }
-  100% {
-    transform: translateX(400%);
-  }
-}
+@keyframes slide { 0% { transform: translateX(-100%); } 100% { transform: translateX(400%); } }
+@keyframes pulse-soft { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+.skeleton { @apply bg-ink-sunken; animation: pulse-soft 1.4s ease-in-out infinite; }
+.reveal { animation: fadeUp 380ms ease both; }
+.panel-surface { transition: background-color 220ms ease, border-color 220ms ease, transform 160ms ease; }
+.panel-surface:hover { transform: translateY(-1px); }
 
-@keyframes pulse-soft {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.45;
-  }
-}
-
-.skeleton {
-  @apply bg-ink-sunken;
-  animation: pulse-soft 1.4s ease-in-out infinite;
-}
-
-/* Respect reduced-motion: drop the animations, keep the states legible. */
 @media (prefers-reduced-motion: reduce) {
-  .progress-line::after,
-  .skeleton {
-    animation: none;
-  }
-
-  .progress-line::after {
-    @apply w-full opacity-50;
-  }
+  .progress-line::after, .skeleton, .reveal { animation: none; }
+  .progress-line::after { @apply w-full opacity-50; }
+  *, *::before, *::after { transition: none !important; scroll-behavior: auto !important; }
 }
 
-/* Thin scrollbars — keeps the data-dense look intact. */
-* {
-  scrollbar-width: thin;
-  scrollbar-color: #333a44 transparent;
-}
-
-*::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
-}
-
-*::-webkit-scrollbar-thumb {
-  background-color: #333a44;
-  border: 3px solid transparent;
-  background-clip: content-box;
-}
-
-*::-webkit-scrollbar-track {
-  background: transparent;
-}
+* { scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+*::-webkit-scrollbar { width: 10px; height: 10px; }
+*::-webkit-scrollbar-thumb { background-color: var(--line-strong); border: 3px solid transparent; background-clip: content-box; }
+*::-webkit-scrollbar-track { background: transparent; }

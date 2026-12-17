@@ -1,43 +1,40 @@
-import type { Config } from "tailwindcss";
+﻿import type { Config } from "tailwindcss";
 
 const config: Config = {
   content: ["./app/**/*.{ts,tsx}", "./components/**/*.{ts,tsx}"],
+  darkMode: ["class", '[data-theme="dark"]'],
   theme: {
     extend: {
       colors: {
-        // Graphite / ink surfaces — flat, no elevation tricks.
+        // Graphite / ink surfaces — tokenized for theme toggle.
         ink: {
-          DEFAULT: "#14171C", // page background
-          raised: "#191D23", // panel background
-          sunken: "#111419", // inputs, table headers
-          hover: "#1E232B",
+          DEFAULT: "var(--ink)",
+          raised: "var(--ink-raised)",
+          sunken: "var(--ink-sunken)",
+          hover: "var(--ink-hover)",
         },
         line: {
-          DEFAULT: "#262B33", // default 1px border
-          strong: "#333A44", // active / focused border
+          DEFAULT: "var(--line)",
+          strong: "var(--line-strong)",
         },
         ash: {
-          DEFAULT: "#E6E8EB", // primary text      — 14.6:1 on ink
-          dim: "#9AA2AD", // secondary text     —  6.6:1 on ink-raised
-          faint: "#818994", // labels, meta       —  4.8:1 on ink-raised
+          DEFAULT: "var(--ash)",
+          dim: "var(--ash-dim)",
+          faint: "var(--ash-faint)",
         },
-        // Single accent. Amber, desaturated enough to read as a tool, not a toy.
         amber: {
-          DEFAULT: "#C88A3A", //  5.8:1 on ink-raised
-          bright: "#DDA05A",
-          dim: "#8A6029",
-          wash: "#2A2115",
+          DEFAULT: "var(--amber)",
+          bright: "var(--amber-bright)",
+          dim: "var(--amber-dim)",
+          wash: "var(--amber-wash)",
         },
-        // Verdict colours are all >= 4.5:1 against both their own wash and the
-        // panel background, so 11px badge text meets WCAG AA. Verified by the
-        // contrast audit in the README's accessibility note.
         verdict: {
-          flag: "#D06B5E", //  4.7:1 on flagWash
-          flagWash: "#2B1917",
-          review: "#C88A3A", //  5.4:1 on reviewWash
-          reviewWash: "#2A2115",
-          approve: "#5C9A69", //  4.9:1 on approveWash
-          approveWash: "#16221A",
+          flag: "var(--verdict-flag)",
+          flagWash: "var(--verdict-flag-wash)",
+          review: "var(--verdict-review)",
+          reviewWash: "var(--verdict-review-wash)",
+          approve: "var(--verdict-approve)",
+          approveWash: "var(--verdict-approve-wash)",
         },
       },
       fontFamily: {
@@ -48,7 +45,6 @@ const config: Config = {
         "2xs": ["0.6875rem", { lineHeight: "1rem" }],
       },
       borderRadius: {
-        // Tight radii only. Nothing pill-shaped.
         DEFAULT: "2px",
         sm: "2px",
         md: "3px",
