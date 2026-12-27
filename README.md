@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/Sohail-AI-Architect/invoice-control-demo/actions/workflows/ci.yml/badge.svg)](https://github.com/Sohail-AI-Architect/invoice-control-demo/actions/workflows/ci.yml)
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white)](https://invoice-control-demo.vercel.app)
-[![Next.js](https://img.shields.io/badge/Next.js-14-black?style=for-the-badge&logo=nextdotjs)](https://nextjs.org/)
+[![Next.js](https://img.shields.io/badge/Next.js-16-black?style=for-the-badge&logo=nextdotjs)](https://nextjs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)](./LICENSE)
 
@@ -45,7 +45,7 @@ flowchart LR
 
 ## Tech Stack
 
-- **Frontend:** Next.js 14, React 18, TypeScript, Tailwind CSS
+- **Frontend:** Next.js 16.5.3, React 19, TypeScript, Tailwind CSS
 - **API:** Next.js Route Handlers (`check-invoice`, `verify-invoice`)
 - **Quality:** ESLint, TypeScript, smoke assertions
 
