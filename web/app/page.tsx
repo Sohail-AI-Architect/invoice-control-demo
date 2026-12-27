@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 
 import { AppHeader } from "@/components/AppHeader";
 import { CheckerPanel } from "@/components/CheckerPanel";
@@ -130,9 +130,16 @@ export default function Page() {
     }
   }, []);
 
-  useEffect(() => {
-    void run(selectedId, dishonest);
-  }, [run, selectedId, dishonest]);
+  function selectInvoice(id: string | null) {
+    if (id === selectedId) return;
+    setSelectedId(id);
+    void run(id, dishonest);
+  }
+
+  function changeSimulation(enabled: boolean) {
+    setDishonest(enabled);
+    void run(selectedId, enabled);
+  }
 
   const retry = useCallback(() => {
     void run(selectedId, dishonest);
@@ -194,9 +201,9 @@ export default function Page() {
             <InvoiceList
               invoices={SAMPLE_INVOICES}
               selectedId={selectedId}
-              onSelect={setSelectedId}
+              onSelect={selectInvoice}
             />
-            <DishonestToggle checked={dishonest} onChange={setDishonest} />
+            <DishonestToggle checked={dishonest} onChange={changeSimulation} />
           </div>
 
           {/* Right — the two panels */}
