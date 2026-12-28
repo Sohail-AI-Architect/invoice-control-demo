@@ -1,4 +1,4 @@
-﻿# Invoice Control — Maker/Checker Verification Demo
+# Invoice Control — Maker/Checker Verification Demo
 
 [![CI](https://github.com/Sohail-AI-Architect/invoice-control-demo/actions/workflows/ci.yml/badge.svg)](https://github.com/Sohail-AI-Architect/invoice-control-demo/actions/workflows/ci.yml)
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white)](https://invoice-control-demo.vercel.app)
@@ -9,6 +9,12 @@
 An interactive **maker/checker (four-eyes)** control demo: one process proposes an invoice verdict, and an independent checker re-derives the verdict from raw invoice data to catch mistakes or dishonest approvals.
 
 **Live demo:** https://invoice-control-demo.vercel.app
+
+## Try the demo
+
+Create a sample invoice as the maker. Switch to the checker view and compare the available actions with the resulting decision history.
+
+[Open the demo](https://invoice-control-demo.vercel.app) · [Inspect CI runs](https://github.com/Sohail-AI-Architect/invoice-control-demo/actions)
 
 ## What It Solves
 
